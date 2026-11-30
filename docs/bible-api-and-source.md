@@ -44,3 +44,5 @@ I must say thanks to all of you, for the help and support. 🙇‍
 | Tim Morgan     |    [@seven1m](https://github.com/seven1m)    | For the open source bible-api project and the maintenance of bible-api.com. |
 | Bolls Life API | [@bpavlisinec](mailto:bpavlisinec@gmail.com) | For the free public bible API.                                              |
 | Bible SuperSearch API | [Bible SuperSearch](https://api.biblesupersearch.com/) | For API access to additional translations including Polish modules. |
+
+The bundled offline edition is the English World English Bible. When an online English lookup fails, it can be used as a fallback. A failed lookup in another language reports an error instead of returning English text.
