@@ -236,7 +236,7 @@ export abstract class BaseVerseFormatter {
   protected formatVerseNumber(
     verseNumber: number | string,
     chapterNumber: number,
-    startsLine = false
+    startsLine: boolean
   ): string {
     const verseNumStr2 = verseNumber.toString()
     const verseNumLink = this.getVerseLink(Number(verseNumber), chapterNumber)
