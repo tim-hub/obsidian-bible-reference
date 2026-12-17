@@ -43,7 +43,7 @@
     },
     "packages/obsidian-bible-reference": {
       "name": "obsidian-bible-reference",
-      "version": "26.11.30",
+      "version": "26.12.17",
       "dependencies": {
         "bible-reference-toolkit": "workspace:*",
       },
