@@ -31,4 +31,18 @@ describe('offline wiring', () => {
       globalThis.fetch = original
     }
   })
+
+  it('does not replace a failed CUV lookup with English offline text', async () => {
+    const provider = buildProvider(getBibleVersion('cuv'))
+    const original = globalThis.fetch
+    globalThis.fetch = () => Promise.reject(new Error('offline'))
+    try {
+      await expect(provider.query('Exodus', 36, [1])).rejects.toThrow('offline')
+      expect(verseCache.getVerses('cuv', 'Exodus', 36, [1]).hits).toHaveLength(
+        0
+      )
+    } finally {
+      globalThis.fetch = original
+    }
+  })
 })
