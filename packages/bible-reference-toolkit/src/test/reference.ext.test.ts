@@ -171,3 +171,47 @@ describe('Multi-word book names', () => {
     expect(Reference.bookIdFromName(name)).toBe(expectedId)
   })
 })
+
+describe('Book names typed without accents', () => {
+  test.each([
+    ['fr', 'Genese', 1],
+    ['fr', 'Esaie', 23],
+    ['pt', 'Exodo', 2],
+    ['pt', '1 Joao', 62],
+    ['de', '1 Konige', 11],
+    ['ro', 'Judecatori', 7],
+    ['it', 'Giosue', 6],
+    ['da', 'Abenbaring', 66],
+    ['sp', 'Hechos de los Apostoles', 44],
+  ])('resolves %s %s', (language, name, expectedId) => {
+    expect(Reference.bookIdFromTranslationAndName(language, name)).toBe(
+      expectedId
+    )
+  })
+
+  test('resolves through the cross-language lookup too', () => {
+    expect(Reference.bookIdFromName('Judecatori')).toBe(7)
+  })
+
+  test('resolves an accent typed as a separate character', () => {
+    expect(
+      Reference.bookIdFromTranslationAndName('fr', 'Genèse'.normalize('NFD'))
+    ).toBe(1)
+  })
+
+  // Some names are only told apart by the accent.
+  test.each([
+    ['fr', 'És', 23],
+    ['fr', 'Es', 15],
+    ['pt', 'Jó', 18],
+    ['pt', 'Jo', 43],
+  ])('keeps %s %s', (language, name, expectedId) => {
+    expect(Reference.bookIdFromTranslationAndName(language, name)).toBe(
+      expectedId
+    )
+  })
+
+  test('does not drop an accent that was typed', () => {
+    expect(() => Reference.bookIdFromTranslationAndName('en', 'Éz')).toThrow()
+  })
+})
