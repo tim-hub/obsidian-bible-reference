@@ -247,14 +247,53 @@ export class Reference implements IReference {
    * a dotted query and a dotted catalog entry still meet.
    */
   private static normalizeBookName(value: string): string {
-    return value.replace(/\./g, '').replace(/\s+/g, ' ').trim().toLowerCase()
+    return value
+      .normalize('NFC')
+      .replace(/\./g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase()
+  }
+
+  /**
+   * normalizeBookName without Latin accents ("Génesis" -> "genesis"). Marks of
+   * other scripts stay: a Japanese dakuten makes a different letter.
+   */
+  private static normalizeBookNameWithoutAccents(value: string): string {
+    if (/^[ -~]*$/.test(value)) {
+      return Reference.normalizeBookName(value) // plain ASCII, nothing to strip
+    }
+    return Reference.normalizeBookName(
+      value.normalize('NFD').replace(/(\p{Script=Latin})\p{Mn}+/gu, '$1')
+    )
   }
 
   private static getBookIdFromTranslationAndName(
     books: BookWithAbbreviations[],
     name: string
   ): number {
-    // Both sides go through normalizeBookName, never just the query: several
+    // The name as typed goes first: French "És" is Isaiah and "Es" is Ezra.
+    // After that a name typed without accents may match an accented one. A name
+    // typed with accents never matches a different one ("Jó" is not "Jo").
+    const bookId =
+      Reference.findBookId(books, name, Reference.normalizeBookName) ??
+      Reference.findBookId(
+        books,
+        name,
+        Reference.normalizeBookNameWithoutAccents
+      )
+    if (bookId === undefined) {
+      throw new Error(`No book matched "${name}"`)
+    }
+    return bookId
+  }
+
+  private static findBookId(
+    books: BookWithAbbreviations[],
+    name: string,
+    normalizeEntry: (value: string) => string
+  ): number | undefined {
+    // Both sides are normalized, never just the query: several
     // catalog entries carry periods of their own (German "1. Mose", Romanian
     // "F. Ap."), and those books have startNumber 0, so the exact pass is their
     // only chance to match.
@@ -268,7 +307,7 @@ export class Reference implements IReference {
         book?.startNumber && book.startNumber > 0
           ? [book.fullName] // numbered books resolve their bare names via the ordinal pass
           : [book.fullName, book.name, ...book.abbreviations]
-      return exactNames.map(Reference.normalizeBookName).indexOf(lowerName) > -1
+      return exactNames.map(normalizeEntry).indexOf(lowerName) > -1
     })
     if (exactMatch) {
       return books.indexOf(exactMatch) + 1
@@ -284,14 +323,14 @@ export class Reference implements IReference {
           book.name,
           ...book.abbreviations,
         ])
-          .map(Reference.normalizeBookName)
+          .map(normalizeEntry)
           .indexOf(lowerName) > -1
       )
     })
     if (ordinalMatch) {
       return books.indexOf(ordinalMatch) + 1
     }
-    throw new Error(`No book matched "${name}"`)
+    return undefined
   }
 
   // Is a Chapter level reference (no verse)
